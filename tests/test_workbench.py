@@ -3,6 +3,7 @@ import re
 from datetime import date, timedelta
 
 import pytest
+import yaml
 from fastapi.testclient import TestClient
 
 from workbench import auth, core, engine
@@ -71,8 +72,17 @@ def day(n):
 def test_starter_library_is_complete(client, db):
     assert db.execute("SELECT COUNT(*) FROM requirements r JOIN frameworks f ON f.id = framework_id WHERE f.key = 'nist-csf'").fetchone()[0] == 106
     assert db.execute("SELECT COUNT(*) FROM requirements r JOIN frameworks f ON f.id = framework_id WHERE f.key = 'nist-800-53-moderate'").fetchone()[0] == 287
-    assert db.execute("SELECT COUNT(*) FROM controls").fetchone()[0] == 30
+    assert db.execute("SELECT COUNT(*) FROM controls").fetchone()[0] == 35
     assert not db.execute("SELECT 1 FROM controls WHERE id NOT IN (SELECT control_id FROM control_requirements)").fetchone()
+
+
+def test_starter_file_has_no_stray_keys():
+    """An unquoted comma in a title would silently cut the title short."""
+    allowed = {"ref", "category", "title", "days", "check", "csf", "sp", "description"}
+    items = yaml.safe_load((core.DATA / "starter-controls.yaml").read_text(encoding="utf-8"))
+    assert len({item["ref"] for item in items}) == len(items)
+    for item in items:
+        assert set(item) <= allowed, item["ref"]
 
 
 # Health rules
@@ -309,13 +319,15 @@ def test_demo_every_page_opens(tmp_path):
     for url in urls:
         assert c.get(url).status_code == 200, url
     assert verify_log(db) is None
-    db.close()
     assert verify(app.state.store) == 0
     assert export(app.state.store, tmp_path / "out") == 0
     text = (tmp_path / "out" / "controls.yaml").read_text(encoding="utf-8")
     assert "nist-csf:PR.AA-03" in text
     assert backup(app.state.store, tmp_path / "b.zip") == 0
-    assert "password" not in "".join(p.read_text(encoding="utf-8") for p in (tmp_path / "out").iterdir())
+    exported = "".join(p.read_text(encoding="utf-8") for p in (tmp_path / "out").iterdir())
+    stored = db.execute("SELECT password FROM users").fetchone()["password"]
+    db.close()
+    assert "demo-workbench" not in exported and stored not in exported and "password:" not in exported
 
 
 def test_claude_tools_read_only(tmp_path):

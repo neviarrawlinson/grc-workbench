@@ -18,3 +18,44 @@ jobs:
           python-version: "3.13"
       - run: python -m pip install -r requirements.txt -r requirements-dev.txt
       - run: python -m pytest -q
+  windows-launcher:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Start the demo the way a double-click does
+        run: |
+          $folder = "$env:RUNNER_TEMP\My Files\grc workbench"
+          New-Item -ItemType Directory -Force $folder | Out-Null
+          git archive --format=zip -o "$env:RUNNER_TEMP\app.zip" HEAD
+          Expand-Archive "$env:RUNNER_TEMP\app.zip" $folder
+          Start-Process explorer.exe -ArgumentList "`"$folder\start-demo.bat`"" -ErrorAction SilentlyContinue
+          Start-Sleep 20
+          $viaExplorer = Test-Path "$folder\.venv"
+          "Started through Explorer: $viaExplorer"
+          if (-not $viaExplorer) { Start-Process "$folder\start-demo.bat" -WorkingDirectory $env:TEMP }
+          $up = $false
+          foreach ($i in 1..60) {
+            try { Invoke-WebRequest http://localhost:8765/login -TimeoutSec 3 | Out-Null; $up = $true; break } catch { Start-Sleep 3 }
+          }
+          if (-not $up) { throw "The demo did not start" }
+          $form = @{ username = "demo"; password = "demo-workbench" }
+          $page = Invoke-WebRequest http://localhost:8765/login -Method Post -Body $form -SessionVariable s
+          if ($page.Content -notmatch "Juniper Ridge Clinics") { throw "Could not sign in to the demo" }
+          $controls = Invoke-WebRequest http://localhost:8765/controls -WebSession $s
+          if ($controls.Content -notmatch "IAM-05") { throw "The starter controls are missing" }
+          "The demo started, sign-in worked and the controls loaded."
+      - name: Say what is missing when Python is not installed
+        shell: cmd
+        run: |
+          mkdir "%RUNNER_TEMP%\nopy"
+          copy start.bat "%RUNNER_TEMP%\nopy" >nul
+          set "PATH=%SystemRoot%\System32"
+          call "%RUNNER_TEMP%\nopy\start.bat" < nul > "%RUNNER_TEMP%\out.txt" 2>&1
+          type "%RUNNER_TEMP%\out.txt"
+          findstr /c:"Python 3.12 or later is needed" "%RUNNER_TEMP%\out.txt"

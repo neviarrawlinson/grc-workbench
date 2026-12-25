@@ -18,7 +18,7 @@ Your browser opens at http://localhost:8765. The demo sign-in is `demo` with the
 ## What it does
 
 - **Frameworks:** NIST CSF 2.0 (106 subcategories) and the NIST SP 800-53 Rev. 5 Moderate baseline (287 controls) are built in. You can import any other framework from a CSV.
-- **Controls:** 30 starter controls, each mapped to one or both NIST frameworks. One control can support many requirements.
+- **Controls:** 35 starter controls, each mapped to one or both NIST frameworks. One control can support many requirements.
 - **Evidence:** every uploaded file gets a SHA-256 fingerprint and an expiry date. If the file changes later, the app says so.
 - **Automated checks:** upload an account list and the [Governance as Code](https://github.com/neviarrawlinson/governance-as-code) engine tests multifactor authentication or access reviews. The result becomes evidence, a test on the control and, if accounts fail, a finding.
 - **Risks, findings, policies and vendors:** each has an owner and a review or due date. Overdue ones appear on the overview.
@@ -70,7 +70,7 @@ Run these from this folder with `.venv\Scripts\python` on Windows or `.venv/bin/
 - To share it on a network, put it behind HTTPS, set `WORKBENCH_HTTPS=1` and list its address in `WORKBENCH_HOSTS`. It has no single sign-on.
 - The data folder is not encrypted by the app. Use disk encryption.
 - Someone who can edit the database file could rebuild the whole activity log. Regular backups kept elsewhere protect against that.
-- The starter control mappings were drafted by Claude. The app checks that each reference exists, but a person should confirm that each mapping fits.
+- The starter controls and mappings were drafted by Claude. Their deadlines follow the public policy templates in grc-policy-library and enterprise-grc-library, and each mapping was read against NIST text. "Supported" means the linked controls are effective, not that every part of the requirement is met. A person should confirm both.
 - ISO 27001, SOC 2 and PCI DSS text is copyrighted, so it is not included.
 
 ## Where it came from
