@@ -4,6 +4,8 @@ A small, self-hosted place to run a governance, risk and compliance program. It 
 
 ![Overview of the demo workspace](docs/overview.png)
 
+See the [walkthrough](docs/walkthrough.md) for one control going from a failed test to a closed finding.
+
 ## Start it
 
 You need Python 3.12 or later.
@@ -85,6 +87,8 @@ Run these from this folder with `.venv\Scripts\python` on Windows or `.venv/bin/
 - ISO 27001, SOC 2 and PCI DSS text is copyrighted, so it is not included.
 
 ## Where it came from
+
+Neviar Rawlinson directed this project, and Claude, Anthropic's AI model, wrote the code and drafted the starter content.
 
 The idea of one connected, self-hosted record was inspired by [gigachad-grc](https://github.com/grcengineering/gigachad-grc). No code, text or data was copied from it, because its license doesn't allow a competing commercial product to be built on it.
 
