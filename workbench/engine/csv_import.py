@@ -47,12 +47,7 @@ EXCEPTION_YES_NO = (
 )
 DEFAULTS = {"active": True}
 COLUMNS_BY_CHECK = {
-    "mfa_enabled": (
-        "privileged",
-        "remote_access",
-        "sensitive_or_regulated_system_access",
-        "mfa_enabled",
-    ),
+    "mfa_enabled": ("mfa_enabled",),
     "access_review_current": ("last_access_review_date",),
 }
 TRUE_VALUES = {"yes", "true", "y", "1"}

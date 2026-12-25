@@ -12,6 +12,7 @@ FAIL = "FAIL"
 APPROVED_EXCEPTION = "APPROVED_EXCEPTION"
 NOT_APPLICABLE = "NOT_APPLICABLE"
 
+ALL_ACTIVE_ACCOUNTS = "all_active_accounts"
 SCOPE_FIELD_MAP = {
     "privileged_accounts": "privileged",
     "remote_access": "remote_access",
@@ -39,7 +40,7 @@ def load_environment(path: str | Path) -> dict[str, Any]:
 
 
 def _scope_fields(control: dict[str, Any]) -> tuple[str, ...]:
-    scope_names = control["control"]["requirement"]["scope"]
+    scope_names = [name for name in control["control"]["requirement"]["scope"] if name != ALL_ACTIVE_ACCOUNTS]
     try:
         return tuple(SCOPE_FIELD_MAP[scope_name] for scope_name in scope_names)
     except KeyError as error:
@@ -91,7 +92,12 @@ def evaluate_account(
         field for field in _scope_fields(control) if account.get(field) is True
     ]
 
-    if not applicable_fields:
+    covers_everyone = ALL_ACTIVE_ACCOUNTS in control["control"]["requirement"]["scope"]
+
+    if covers_everyone and account.get("active", True) is not True:
+        return _result(account, NOT_APPLICABLE, "The account is not active.")
+
+    if not applicable_fields and not covers_everyone:
         return _result(
             account,
             NOT_APPLICABLE,

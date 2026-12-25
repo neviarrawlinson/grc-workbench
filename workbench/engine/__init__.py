@@ -2,8 +2,10 @@
 
 ``validation/``, ``csv_import.py`` and ``controls/`` are copied from
 https://github.com/neviarrawlinson/governance-as-code
-(examples/machine-readable-control). The only edit is a relative import in
-``validation/access_review.py``. Copy the files again to pick up new versions.
+(examples/machine-readable-control). Edits made here: a relative import in
+``validation/access_review.py``, and the multifactor check covers every active
+account (``ACP-001-03.yaml``, ``validator.py`` and ``csv_import.py``). Keep
+those edits if you copy the files again.
 """
 
 import hashlib
@@ -23,7 +25,7 @@ CHECKS = {
         "label": "Multifactor authentication is on",
         "yaml": ROOT / "controls" / "ACP-001-03.yaml",
         "module": validator,
-        "columns": "privileged, remote_access, sensitive_or_regulated_system_access, mfa_enabled",
+        "columns": "mfa_enabled",
     },
     "access_review_current": {
         "label": "Access reviews are up to date",

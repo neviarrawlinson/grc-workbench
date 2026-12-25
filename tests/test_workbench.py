@@ -73,6 +73,7 @@ def test_starter_library_is_complete(client, db):
     assert db.execute("SELECT COUNT(*) FROM requirements r JOIN frameworks f ON f.id = framework_id WHERE f.key = 'nist-csf'").fetchone()[0] == 106
     assert db.execute("SELECT COUNT(*) FROM requirements r JOIN frameworks f ON f.id = framework_id WHERE f.key = 'nist-800-53-moderate'").fetchone()[0] == 287
     assert db.execute("SELECT COUNT(*) FROM controls").fetchone()[0] == 35
+    assert not db.execute("SELECT 1 FROM controls WHERE status != 'not_started'").fetchone(), "nothing counts until someone says it is in place"
     assert not db.execute("SELECT 1 FROM controls WHERE id NOT IN (SELECT control_id FROM control_requirements)").fetchone()
 
 
@@ -140,6 +141,7 @@ def test_failed_check_opens_one_finding_and_retest_allows_closure(client, db):
     r = post(client, f"/findings/{f['id']}/edit", **close)
     assert r.status_code == 400 and "needs a passing test first" in r.text
     fixed = accounts_csv(date.today()).replace(b"legacy.admin@example.test,yes,yes,no,no,no", b"legacy.admin@example.test,yes,yes,no,no,yes")
+    fixed = fixed.replace(b"front.desk@example.test,yes,no,no,no,no", b"front.desk@example.test,yes,no,no,no,yes")
     post(client, "/checks", files={"file": ("b.csv", fixed)}, control_id=cid)
     assert health(db, "IAM-02") == "effective"
     assert post(client, f"/findings/{f['id']}/edit", **close).status_code == 200
@@ -152,9 +154,15 @@ def test_check_evidence_is_sealed_and_omits_nothing(client, db, app):
     post(client, "/checks", files={"file": ("a.csv", data)}, control_id=cid)
     row = db.execute("SELECT * FROM evidence").fetchone()
     record = json.loads(client.get(f"/evidence/{row['id']}/file").content)
-    assert record["counts"] == {"PASS": 3, "FAIL": 1, "APPROVED_EXCEPTION": 1, "NOT_APPLICABLE": 1}
+    assert record["counts"] == {"PASS": 3, "FAIL": 2, "APPROVED_EXCEPTION": 1, "NOT_APPLICABLE": 0}
     assert record["source"]["accounts_sha256"] == engine._sha256(data)
     assert len(record["results"]) == 6
+
+
+def test_multifactor_covers_every_active_account():
+    data = b"account_id,username,active,mfa_enabled\n1,a,yes,no\n2,b,yes,yes\n3,c,no,no\n"
+    record = engine.run_check("mfa_enabled", data, "a.csv", date.today())
+    assert [r["outcome"] for r in record["results"]] == ["FAIL", "PASS", "NOT_APPLICABLE"]
 
 
 def test_bad_csv_changes_nothing(client, db):
