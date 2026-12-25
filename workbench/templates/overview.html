@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% block title %}Overview{% endblock %}
+{% block main %}
+<div class="top"><div><h1>Overview</h1>
+<p>{% if items %}{{ items|length }} thing{{ '' if items|length == 1 else 's' }} need{{ 's' if items|length == 1 else '' }} attention. {% else %}Nothing needs attention right now. {% endif %}{{ health_counts.effective }} of {{ control_total }} controls are proven effective, and {{ open_findings }} finding{{ ' is' if open_findings == 1 else 's are' }} open.</p></div></div>
+<div class="split">
+<div>
+<section class="panel"><h2>Needs attention</h2>
+{% if items %}<div class="scroll"><table><thead><tr><th>Item</th><th>Why</th><th>Owner</th><th>Date</th></tr></thead><tbody>
+{% for i in items[:12] %}<tr><td><a href="/{{ i.kind }}/{{ i.id }}">{{ i.title }}</a><br><span class="ref">{{ i.ref }}</span></td><td>{{ i.text }}</td><td>{{ i.owner }}</td><td class="date">{{ i.when }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% if items|length > 12 %}<p class="quiet small" style="margin-top:12px">Showing the 12 most pressing of {{ items|length }}.</p>{% endif %}
+{% else %}<p class="quiet">Failed tests, overdue work and expiring evidence will show up here.</p>{% endif %}</section>
+<section class="panel"><div class="between"><h2>Framework support</h2><a href="/frameworks">All frameworks</a></div>
+<div class="stack" style="margin-top:14px">
+{% for f in frameworks %}{% set s = f.summary %}
+<div><div class="between"><a href="/frameworks/{{ f.id }}">{{ f.name }} {{ f.version }}</a><span>{{ s.supported }} of {{ s.scope }} supported</span></div>
+<div class="bar" aria-hidden="true">{% for k in ['supported', 'partial', 'gap'] %}{% if s[k] %}<i class="{{ k }}" style="flex:{{ s[k] }}"></i>{% endif %}{% endfor %}</div>
+<ul class="key">{% for k in ['supported', 'partial', 'gap', 'excluded'] %}{% if s[k] %}<li><i class="{{ k }}"></i>{{ support[k] }} <b>{{ s[k] }}</b></li>{% endif %}{% endfor %}</ul></div>
+{% else %}<p class="quiet">No frameworks yet. Add them in <a href="/settings">Settings</a>.</p>{% endfor %}</div></section>
+</div>
+<div>
+<section class="panel"><h2>Control health</h2>
+{% if control_total %}<div class="bar" aria-hidden="true">{% for k, n in health_counts.items() %}{% if n %}<i class="{{ k }}" style="flex:{{ n }}"></i>{% endif %}{% endfor %}</div>
+<ul class="key">{% for k, n in health_counts.items() %}<li><i class="{{ k }}"></i><a href="/controls?show={{ k }}">{{ health[k] }}</a> <b>{{ n }}</b></li>{% endfor %}</ul>{% else %}<p class="quiet">No controls yet.</p>{% endif %}</section>
+<section class="panel"><h2>Open risks, after controls</h2>
+<div class="grid5" role="img" aria-label="Risk grid: {{ risks|length }} open risks by likelihood and impact">
+{% for l in [5,4,3,2,1] %}<span class="axis">{{ l }}</span>{% for i in [1,2,3,4,5] %}<div class="cell {{ level(l * i) }}">{% for r in grid.get((l, i), []) %}<a class="dot" href="/risks/{{ r.id }}" title="{{ r.ref }} {{ r.title }}">{{ r.ref.split('-')[-1]|int }}</a>{% endfor %}</div>{% endfor %}{% endfor %}
+<span></span>{% for i in [1,2,3,4,5] %}<span class="axis">{{ i }}</span>{% endfor %}</div>
+<p class="small quiet" style="margin-top:8px">Likelihood runs up, impact runs across. Your appetite is a score of {{ appetite }} or less.</p></section>
+<section class="panel"><div class="between"><h2>Recent activity</h2><a href="/activity">Full log</a></div>
+<ul class="lines" style="margin-top:12px">{% for r in recent %}<li class="small"><b>{{ r.actor }}</b> {{ r.action }}{% if r.subject %} <span class="wrap">{{ r.subject }}</span>{% endif %}<br><span class="quiet">{{ r.at[:16]|replace('T', ' ') }} UTC</span></li>{% endfor %}</ul></section>
+</div></div>
+{% endblock %}

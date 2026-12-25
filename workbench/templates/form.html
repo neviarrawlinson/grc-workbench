@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block title %}{{ 'Edit' if record else 'Add' }} {{ spec.one }}{% endblock %}
+{% block main %}
+<p class="crumb"><a href="/{{ kind }}{% if record %}/{{ record.id }}{% endif %}">{{ record.ref ~ ' ' ~ record.title if record else spec.many }}</a></p>
+<div class="top"><div><h1>{{ 'Edit' if record else 'Add' }} {{ spec.one }}</h1></div></div>
+{% if problems %}<div class="problem" role="alert">{% if problems|length > 1 %}<ul>{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul>{% else %}{{ problems[0] }}{% endif %}{% if kind == 'evidence' and not record %} If you chose a file, choose it again.{% endif %}</div>{% endif %}
+<form method="post" enctype="multipart/form-data" class="fields panel" style="max-width:760px"><input type="hidden" name="csrf" value="{{ user.csrf }}">
+{% for f in spec.fields %}{% set v = values[f.name] %}{% set v = '' if v is none else v %}
+<label>{{ f.label }}{% if f.help %}<small>{{ f.help }}</small>{% endif %}
+{% if f.kind in ('area', 'long') %}<textarea name="{{ f.name }}"{% if f.kind == 'long' %} class="long"{% endif %}{% if f.required %} required{% endif %}>
+{{ v }}</textarea>
+{% elif f.kind == 'select' %}<select name="{{ f.name }}">{% for key, text in f.options %}<option value="{{ key }}"{% if key|string == v|string %} selected{% endif %}>{{ text }}</option>{% endfor %}</select>
+{% elif f.kind == 'control' %}<select name="{{ f.name }}"><option value="">None</option>{% for c in controls %}<option value="{{ c.id }}"{% if c.id|string == v|string %} selected{% endif %}>{{ c.ref }} {{ c.title }}</option>{% endfor %}</select>
+{% else %}<input name="{{ f.name }}" type="{{ f.kind }}" value="{{ v }}"{% if f.required %} required{% endif %}{% if f.kind == 'number' %} min="{{ f.min }}" max="{{ f.max }}"{% endif %}>{% endif %}</label>{% endfor %}
+{% if kind == 'evidence' and not record %}<div class="pair"><label>File<small>Up to 25 MB</small><input type="file" name="file" accept="{{ file_types }}"></label><label>Or a link<small>Links can't be fingerprinted</small><input name="link" type="url"></label></div>{% endif %}
+{% if spec.links %}<fieldset><legend>Linked controls</legend><div class="picks">{% for c in controls %}<label><input type="checkbox" name="controls" value="{{ c.id }}"{% if c.id in picked %} checked{% endif %}><span>{{ c.ref }} {{ c.title }}</span></label>{% else %}<span class="quiet">No controls yet.</span>{% endfor %}</div></fieldset>{% endif %}
+<div class="actions"><button class="button main">{{ 'Save' if record else 'Add ' ~ spec.one }}</button><a class="button" href="/{{ kind }}{% if record %}/{{ record.id }}{% endif %}">Cancel</a></div></form>
+{% endblock %}

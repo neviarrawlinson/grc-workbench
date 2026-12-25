@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block title %}Activity log{% endblock %}
+{% block main %}
+<div class="top"><div><h1>Activity log</h1><p>Each entry carries the fingerprint of the one before it, so an edited or removed entry breaks the chain.</p></div></div>
+{% if broken %}<p class="problem" role="alert">The chain breaks at entry {{ broken }}. An entry there was changed or removed outside the app.</p>{% else %}<p class="notice">Checked just now: the chain is intact.</p>{% endif %}
+<section class="panel scroll"><table><thead><tr><th>When (UTC)</th><th>Who</th><th>What</th><th>Details</th></tr></thead><tbody>
+{% for r in rows %}<tr><td class="date">{{ r.at[:16]|replace('T', ' ') }}</td><td>{{ r.actor }}</td><td>{{ r.action }} <span class="wrap">{{ r.subject }}</span></td><td class="wrap small">{{ r.detail }}</td></tr>{% endfor %}
+</tbody></table></section>{% if rows|length == 100 %}<p style="margin-top:14px"><a href="?before={{ rows[-1].id }}">Older entries</a></p>{% endif %}{% endblock %}

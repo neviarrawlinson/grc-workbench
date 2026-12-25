@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}Set up{% endblock %}
+{% block gate %}<h1>Set up your workbench</h1><p class="quiet">Everything stays in one folder on this computer.</p>
+{% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
+<form method="post" class="fields">
+<label>Organization name<input name="organization" required value="{{ values.organization if values }}"></label>
+<label>Your name<input name="name" required value="{{ values.name if values }}"></label>
+<label>Username<input name="username" required autocomplete="username" value="{{ values.username if values }}"></label>
+<label>Password<small>At least 12 characters</small><input name="password" type="password" required minlength="12" autocomplete="new-password"></label>
+<label><input type="checkbox" name="starter" value="1" checked>Add the NIST frameworks and 30 starter controls</label>
+<button class="button main">Create workspace</button></form>{% endblock %}

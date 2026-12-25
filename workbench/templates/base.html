@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}GRC Workbench{% endblock %}</title>
+<link rel="stylesheet" href="/static/style.css"><script src="/static/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+{% if user %}
+<div class="frame">
+<header class="rail">
+  <a class="brand" href="/">GRC Workbench<small>{{ organization }}</small></a>
+  <nav aria-label="Main">
+    {% macro item(url, text) %}<a href="{{ url }}"{% if path == url or (url != '/' and path.startswith(url + '/')) %} aria-current="page"{% endif %}>{{ text }}</a>{% endmacro %}
+    {{ item('/', 'Overview') }}{{ item('/frameworks', 'Frameworks') }}{{ item('/controls', 'Controls') }}{{ item('/evidence', 'Evidence') }}{{ item('/checks', 'Automated checks') }}
+    <hr>{{ item('/risks', 'Risks') }}{{ item('/findings', 'Findings') }}{{ item('/policies', 'Policies') }}{{ item('/vendors', 'Vendors') }}
+    <hr>{{ item('/activity', 'Activity log') }}{{ item('/settings', 'Settings') }}
+  </nav>
+  <div class="who">{{ user.name }}, {{ user.role }}
+    <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ user.csrf }}"><button>Sign out</button></form>
+  </div>
+</header>
+<main id="main">
+  {% if demo %}<p class="demo">This is the demo. Juniper Ridge Clinics and everything in it is made up.</p>{% endif %}
+  {% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
+  {% block main %}{% endblock %}
+</main>
+</div>
+{% else %}<main id="main" class="gate">{% block gate %}{% endblock %}</main>{% endif %}
+</body></html>

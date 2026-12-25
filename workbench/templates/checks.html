@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% from "macros.html" import tag %}{% block title %}Automated checks{% endblock %}
+{% block main %}
+<div class="top"><div><h1>Automated checks</h1><p>Upload an account list and your Governance as Code engine tests it. The result becomes evidence with fingerprints, a test on the control and, if accounts fail, a finding.</p></div><div class="actions"><a class="button" href="/checks/template.csv">Download CSV template</a></div></div>
+{% if problems %}<div class="problem" role="alert">{% if problems|length > 1 %}<ul>{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul>{% else %}{{ problems[0] }}{% endif %}</div>{% endif %}
+{% if result %}<section class="panel"><div class="between"><h2>{{ tested.ref }} {{ tested.title }}</h2>{{ tag(result.outcome, 'Passed' if result.outcome == 'pass' else 'Failed') }}</div>
+<p style="margin:8px 0 14px">{{ result.counts.PASS }} passed, {{ result.counts.FAIL }} failed, {{ result.counts.APPROVED_EXCEPTION }} with an approved exception, {{ result.counts.NOT_APPLICABLE }} out of scope. <a href="/evidence/{{ result.evidence_id }}">See the evidence</a>{% if result.finding %}. {{ 'Finding ' ~ result.finding ~ ' tracks the failures' if result.outcome == 'fail' else 'Finding ' ~ result.finding ~ ' can now be closed' }}{% endif %}.</p>
+<div class="scroll"><table><thead><tr><th>Account</th><th>Result</th><th>Reason</th></tr></thead><tbody>
+{% for r in result.results|sort(attribute='outcome') if r.outcome == 'FAIL' %}<tr><td>{{ r.username }}<br><span class="ref">{{ r.account_id }}</span></td><td>{{ tag('fail', 'Failed') }}</td><td>{{ r.reason }}</td></tr>{% endfor %}
+{% for r in result.results if r.outcome != 'FAIL' %}<tr><td>{{ r.username }}<br><span class="ref">{{ r.account_id }}</span></td><td>{{ tag('pass' if r.outcome == 'PASS' else '', {'PASS': 'Passed', 'APPROVED_EXCEPTION': 'Exception', 'NOT_APPLICABLE': 'Out of scope'}[r.outcome]) }}</td><td>{{ r.reason }}</td></tr>{% endfor %}
+</tbody></table></div></section>{% endif %}
+{% for c in controls %}<section class="panel"><div class="between"><h2><a href="/controls/{{ c.id }}">{{ c.ref }} {{ c.title }}</a></h2>{{ tag(c.health, health[c.health]) }}</div>
+<p style="margin:6px 0">{{ c.why }}</p><p class="small quiet">Needs account_id and username, plus: {{ checks[c.engine_check].columns }}</p>
+{% if can_edit %}<form method="post" enctype="multipart/form-data" class="filter" style="margin:14px 0 0"><input type="hidden" name="csrf" value="{{ user.csrf }}"><input type="hidden" name="control_id" value="{{ c.id }}">
+<label style="flex:0 1 340px">Account list<input type="file" name="file" accept=".csv" required></label><button class="button main" style="align-self:end">Run check</button></form>{% endif %}</section>
+{% else %}<section class="panel"><p class="quiet">No control uses an automated check yet. Choose one when you edit a control.</p></section>{% endfor %}
+<p class="small quiet" style="margin-top:16px">The account list itself is not kept. The evidence records its SHA-256 fingerprint and the result for each account.</p>
+{% endblock %}

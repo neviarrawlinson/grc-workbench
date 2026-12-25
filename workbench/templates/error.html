@@ -1,0 +1,2 @@
+{% extends "base.html" %}{% block title %}Something went wrong{% endblock %}
+{% block gate %}<h1>{{ "Not found" if code == 404 else "That didn't work" }}</h1><p class="quiet">{{ message }}</p><p><a href="/">Go to the overview</a></p>{% endblock %}

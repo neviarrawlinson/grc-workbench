@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% from "macros.html" import tag %}{% block title %}{{ spec.many }}{% endblock %}
+{% macro state(r) %}{% if kind == 'controls' %}{{ tag(r.health, health[r.health]) }}{% elif kind == 'evidence' %}{{ tag(r.status, r.status|capitalize) }}{% else %}{{ tag(r.status, label(kind, 'status', r.status)) }}{% endif %}{% endmacro %}
+{% block main %}
+<div class="top"><div><h1>{{ spec.many }}</h1><p>{{ spec.intro }}</p></div><div class="actions"><a class="button" href="/{{ kind }}/export.csv">Export CSV</a>{% if can_edit %}<a class="button main" href="/{{ kind }}/new">Add {{ spec.one }}</a>{% endif %}</div></div>
+<form class="filter" method="get"><input type="search" name="q" value="{{ q }}" placeholder="Search" aria-label="Search {{ spec.many|lower }}">{% if show %}<input type="hidden" name="show" value="{{ show }}">{% endif %}
+<a class="chip" href="?q={{ q|urlencode }}"{% if not show %} aria-current="true"{% endif %}>All</a>{% for f in filters %}<a class="chip" href="?show={{ f }}&amp;q={{ q|urlencode }}"{% if show == f %} aria-current="true"{% endif %}>{{ health[f] if kind == 'controls' else (f|capitalize if kind == 'evidence' else label(kind, 'status', f)) }}</a>{% endfor %}</form>
+<section class="panel scroll">{% if rows %}<table><thead><tr><th>{{ 'Name' if kind == 'vendors' else 'Title' }}</th>
+{% if kind == 'controls' %}<th>Category</th><th>Owner</th><th>Health</th><th>Next test</th>
+{% elif kind == 'evidence' %}<th>Collected</th><th>Valid until</th><th>Status</th>
+{% elif kind == 'risks' %}<th>Before</th><th>Now</th><th>Decision</th><th>Owner</th><th>Review</th><th>Status</th>
+{% elif kind == 'findings' %}<th>Severity</th><th>Owner</th><th>Due</th><th>Status</th>
+{% elif kind == 'policies' %}<th>Version</th><th>Owner</th><th>Review</th><th>Status</th>
+{% else %}<th>Criticality</th><th>Owner</th><th>Review</th><th>Status</th>{% endif %}</tr></thead><tbody>
+{% for r in rows %}<tr><td><a href="/{{ kind }}/{{ r.id }}">{{ r.title }}</a><br><span class="ref">{{ r.ref }}</span></td>
+{% if kind == 'controls' %}<td>{{ r.category }}</td><td>{{ r.owner or 'No owner' }}</td><td>{{ state(r) }}</td><td class="date">{{ r.test_due }}</td>
+{% elif kind == 'evidence' %}<td class="date">{{ r.collected_on }}</td><td class="date">{{ r.valid_until }}</td><td>{{ state(r) }}</td>
+{% elif kind == 'risks' %}{% set a = r.likelihood * r.impact %}{% set b = r.residual_likelihood * r.residual_impact %}<td>{{ tag(level(a), a ~ ' ' ~ level(a)|capitalize) }}</td><td>{{ tag(level(b), b ~ ' ' ~ level(b)|capitalize) }}</td><td>{{ label(kind, 'treatment', r.treatment) }}</td><td>{{ r.owner }}</td><td class="date">{{ r.review_on }}</td><td>{{ label(kind, 'status', r.status) }}</td>
+{% elif kind == 'findings' %}<td>{{ tag(r.severity, r.severity|capitalize) }}</td><td>{{ r.owner or 'No owner' }}</td><td class="date">{{ r.due_on }}{% if r.status != 'closed' and r.due_on < today %}<br><span class="small" style="color:var(--bad)">Overdue</span>{% endif %}</td><td>{{ state(r) }}</td>
+{% elif kind == 'policies' %}<td>{{ r.version }}</td><td>{{ r.owner }}</td><td class="date">{{ r.review_on }}</td><td>{{ state(r) }}</td>
+{% else %}<td>{{ tag(r.tier, r.tier|capitalize) }}</td><td>{{ r.owner }}</td><td class="date">{{ r.review_on }}</td><td>{{ state(r) }}</td>{% endif %}</tr>{% endfor %}
+</tbody></table>{% elif q or show %}<p class="quiet">Nothing matches. <a href="/{{ kind }}">Clear the search and filter</a></p>{% else %}<p class="quiet">Nothing here yet.{% if can_edit %} <a href="/{{ kind }}/new">Add the first {{ spec.one }}</a>{% endif %}</p>{% endif %}</section>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% from "macros.html" import tag %}{% block title %}{{ framework.name }}{% endblock %}
+{% block main %}
+<p class="crumb"><a href="/frameworks">Frameworks</a></p>
+<div class="top"><div><h1>{{ framework.name }} {{ framework.version }}</h1><p>{{ summary.supported }} of {{ summary.scope }} requirements in scope are supported. {{ summary.gap }} have no control. Source: {{ framework.source }}.</p></div></div>
+<div class="filter"><a class="chip" href="?"{% if not show %} aria-current="true"{% endif %}>All {{ summary.total }}</a>{% for k, text in support.items() %}<a class="chip" href="?show={{ k }}"{% if show == k %} aria-current="true"{% endif %}>{{ text }} {{ summary[k] }}</a>{% endfor %}</div>
+{% for name, rows in groups.items() %}<section class="panel"><h2>{{ name }}</h2><div class="scroll"><table><tbody>
+{% for r in rows %}<tr><td class="ref" style="width:96px">{{ r.ref }}</td><td><a href="/requirements/{{ r.id }}">{{ r.title }}</a>{% if r.controls %}<br><span class="small quiet">{% for c in r.controls %}{{ c.ref }}{{ ', ' if not loop.last }}{% endfor %}</span>{% endif %}</td><td style="width:140px">{{ tag(r.support, support[r.support]) }}</td></tr>{% endfor %}
+</tbody></table></div></section>{% else %}<section class="panel"><p class="quiet">No requirements match this filter.</p></section>{% endfor %}
+{% endblock %}
