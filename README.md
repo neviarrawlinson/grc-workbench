@@ -25,6 +25,17 @@ Your browser opens at http://localhost:8765. The demo sign-in is `demo` with the
 - **Activity log:** changes are chained together, so editing or removing an entry breaks the chain visibly.
 - **Roles:** admin, contributor, and auditor, who can only view.
 
+## Check your accounts
+
+1. Export the user list from the system that holds your accounts.
+2. In **Automated checks**, download the blank template and copy each account into it. You need `account_id`, `username`, `mfa_enabled` and `last_access_review_date`. One file works for both checks.
+3. Choose **Try without saving** to see the result. Nothing is kept.
+4. Mark the control as in place, then choose **Run and record**. The result becomes evidence and a test.
+
+The made-up example shows every kind of result. Outside the demo, a file with example accounts can't be recorded as evidence.
+
+The account list stays on your computer and isn't kept. The recorded result does list each account's ID, username and outcome.
+
 ## How it decides
 
 - A control is **effective** only if it is in place, its latest test passed within the testing interval, and it has evidence that is still valid.

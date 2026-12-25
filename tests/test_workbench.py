@@ -128,11 +128,16 @@ def test_risk_levels(score, level):
 # Automated checks
 
 
+def real_looking():
+    """The demo's accounts under a domain that isn't reserved for examples."""
+    return accounts_csv(date.today()).replace(b"@example.test", b"@harbor.internal")
+
+
 def test_failed_check_opens_one_finding_and_retest_allows_closure(client, db):
     cid = ready(db, "IAM-02")
-    r = post(client, "/checks", files={"file": ("a.csv", accounts_csv(date.today()))}, control_id=cid)
-    assert r.status_code == 200 and "legacy.admin@example.test" in r.text
-    post(client, "/checks", files={"file": ("a.csv", accounts_csv(date.today()))}, control_id=cid)
+    r = post(client, "/checks", files={"file": ("a.csv", real_looking())}, control_id=cid)
+    assert r.status_code == 200 and "legacy.admin@harbor.internal" in r.text
+    post(client, "/checks", files={"file": ("a.csv", real_looking())}, control_id=cid)
     findings = db.execute("SELECT * FROM findings").fetchall()
     assert len(findings) == 1 and "USR-004" in findings[0]["description"]
     assert health(db, "IAM-02") == "failing"
@@ -140,8 +145,8 @@ def test_failed_check_opens_one_finding_and_retest_allows_closure(client, db):
     close = dict(title=f["title"], description=f["description"], severity="high", owner="Ada", control_id=cid, opened_on=f["opened_on"], due_on=f["due_on"], status="closed", closure_note="MFA enrolled.")
     r = post(client, f"/findings/{f['id']}/edit", **close)
     assert r.status_code == 400 and "needs a passing test first" in r.text
-    fixed = accounts_csv(date.today()).replace(b"legacy.admin@example.test,yes,yes,no,no,no", b"legacy.admin@example.test,yes,yes,no,no,yes")
-    fixed = fixed.replace(b"front.desk@example.test,yes,no,no,no,no", b"front.desk@example.test,yes,no,no,no,yes")
+    fixed = real_looking().replace(b"legacy.admin@harbor.internal,yes,yes,no,no,no", b"legacy.admin@harbor.internal,yes,yes,no,no,yes")
+    fixed = fixed.replace(b"front.desk@harbor.internal,yes,no,no,no,no", b"front.desk@harbor.internal,yes,no,no,no,yes")
     post(client, "/checks", files={"file": ("b.csv", fixed)}, control_id=cid)
     assert health(db, "IAM-02") == "effective"
     assert post(client, f"/findings/{f['id']}/edit", **close).status_code == 200
@@ -150,7 +155,7 @@ def test_failed_check_opens_one_finding_and_retest_allows_closure(client, db):
 
 def test_check_evidence_is_sealed_and_omits_nothing(client, db, app):
     cid = ready(db, "IAM-02")
-    data = accounts_csv(date.today())
+    data = real_looking()
     post(client, "/checks", files={"file": ("a.csv", data)}, control_id=cid)
     row = db.execute("SELECT * FROM evidence").fetchone()
     record = json.loads(client.get(f"/evidence/{row['id']}/file").content)
@@ -167,9 +172,34 @@ def test_multifactor_covers_every_active_account():
 
 def test_bad_csv_changes_nothing(client, db):
     cid = ready(db, "IAM-02")
-    for bad in (b"account_id,username\n1,a\n", b"\xff\xfe\x00bad", accounts_csv(date.today()).replace(b",yes,yes,no,no,yes,", b",yes,maybe,no,no,yes,")):
+    for bad in (b"account_id,username\n1,a\n", b"\xff\xfe\x00bad", real_looking().replace(b",yes,yes,no,no,yes,", b",yes,maybe,no,no,yes,")):
         assert post(client, "/checks", files={"file": ("a.csv", bad)}, control_id=cid).status_code == 400
     assert db.execute("SELECT (SELECT COUNT(*) FROM tests) + (SELECT COUNT(*) FROM evidence) + (SELECT COUNT(*) FROM findings)").fetchone()[0] == 0
+
+
+def saved_rows(db):
+    return db.execute("SELECT (SELECT COUNT(*) FROM tests) + (SELECT COUNT(*) FROM evidence) + (SELECT COUNT(*) FROM findings)").fetchone()[0]
+
+
+@pytest.mark.parametrize("ref,failing", [("IAM-02", "front.desk@example.test"), ("IAM-03", "old.reviewer@example.test")])
+def test_example_file_can_be_tried_but_never_recorded(client, db, ref, failing):
+    example = client.get("/checks/template.csv?examples=1").content
+    cid = control(db, ref)["id"]
+    r = post(client, "/checks", files={"file": ("e.csv", example)}, control_id=cid, action="preview")
+    assert r.status_code == 200 and "nothing was saved" in r.text and "1 failed" in r.text and failing in r.text
+    ready(db, ref)
+    r = post(client, "/checks", files={"file": ("e.csv", example)}, control_id=cid, action="record")
+    assert r.status_code == 400 and "made-up accounts" in r.text
+    assert saved_rows(db) == 0
+
+
+def test_blank_template_filled_in_feeds_both_checks(client, db):
+    header = client.get("/checks/template.csv").content
+    assert header.count(b"\n") == 1
+    filled = header + f"1,ada@harbor.internal,,yes,{day(-5)},,,,,,,\n".encode()
+    for ref in ("IAM-02", "IAM-03"):
+        assert post(client, "/checks", files={"file": ("l.csv", filled)}, control_id=ready(db, ref), action="record").status_code == 200
+        assert health(db, ref) == "effective"
 
 
 # Integrity

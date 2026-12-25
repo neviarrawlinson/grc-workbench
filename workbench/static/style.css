@@ -100,6 +100,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 dl.facts { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 10px 16px; }
 dl.facts dt { color: var(--ink-2); } dl.facts dd { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
 .lines { list-style: none; padding: 0; } .lines li { padding: 10px 0; border-bottom: 1px solid var(--line); } .lines li:last-child { border: 0; padding-bottom: 0; } .lines li:first-child { padding-top: 0; }
+.steps { padding-left: 22px; margin: 10px 0 0; } .steps > li { margin-bottom: 10px; } .steps .scroll { margin: 8px 0; }
 .verdict { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
 details > summary { cursor: pointer; font-weight: 500; }
 details[open] > summary { margin-bottom: 14px; }

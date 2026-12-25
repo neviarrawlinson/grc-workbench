@@ -242,6 +242,11 @@ def check_closure(db, control_id: int | None, note: str) -> None:
             raise RuleError("The linked control needs a passing test first. Record the retest on the control, then close this finding.")
 
 
+def preview_check(control, csv_bytes: bytes, csv_name: str) -> dict:
+    """Run a check and keep nothing: no evidence, test or finding."""
+    return {**engine.run_check(control["engine_check"], csv_bytes, csv_name, today()), "saved": False}
+
+
 def run_automated_check(db, files: Path, control, csv_bytes: bytes, csv_name: str, actor: str) -> dict:
     """Run a check, keep the sealed result, record the test and open a finding on failure."""
     on = today()
@@ -278,7 +283,7 @@ def run_automated_check(db, files: Path, control, csv_bytes: bytes, csv_name: st
             log(db, actor, "opened finding from a check", ref, f"{len(failed)} failing")
     else:
         ref = finding["ref"] if finding else ""
-    return {**record, "evidence_id": evidence_id, "finding": ref}
+    return {**record, "saved": True, "evidence_id": evidence_id, "finding": ref}
 
 
 # Loading libraries --------------------------------------------------------

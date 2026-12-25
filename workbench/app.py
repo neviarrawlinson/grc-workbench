@@ -308,13 +308,20 @@ def create_app(folder: Path, demo: bool = False) -> FastAPI:
         try:
             if control["engine_check"] not in engine.CHECKS or control["archived"]:
                 raise core.RuleError("That control has no automated check.")
-            if control["status"] != "in_place":
+            if control["status"] != "in_place" and form.get("action") != "preview":
                 raise core.RuleError("Mark the control as in place before you test it.")
             data, name = await read_upload(form, "file")
             if data is None:
                 raise core.RuleError("Choose a CSV file.")
-            with transaction(db):
-                result = core.run_automated_check(db, store.files, control, data, name, user["username"])
+            if form.get("action") == "preview":
+                result = core.preview_check(control, data, name)
+            else:
+                if not demo and engine.looks_made_up(data):
+                    raise core.RuleError(
+                        "This file has made-up accounts, such as the example rows ending in .test. Remove them, or choose Try without saving."
+                    )
+                with transaction(db):
+                    result = core.run_automated_check(db, store.files, control, data, name, user["username"])
         except CsvImportError as error:
             problems = error.problems
         except core.RuleError as error:
@@ -326,14 +333,15 @@ def create_app(folder: Path, demo: bool = False) -> FastAPI:
         )
 
     @app.get("/checks/template.csv")
-    def check_template(user=Depends(viewer)):
-        from .engine.csv_import import TEMPLATE_COLUMNS, TEMPLATE_EXAMPLE_ROWS
-
+    def check_template(examples: int = 0, user=Depends(viewer)):
+        """One file that feeds both checks. Example rows are made up and can't be recorded."""
         out = io.StringIO()
         writer = csv.writer(out)
-        writer.writerow(TEMPLATE_COLUMNS)
-        writer.writerows(TEMPLATE_EXAMPLE_ROWS)
-        return _download(out.getvalue().encode(), "accounts-template.csv", "text/csv")
+        writer.writerow(engine.LIST_COLUMNS)
+        if examples:
+            writer.writerows(engine.example_rows(core.today()))
+        name = "accounts-made-up-example.csv" if examples else "accounts-template.csv"
+        return _download(out.getvalue().encode(), name, "text/csv")
 
     # Activity and settings -------------------------------------------------
 

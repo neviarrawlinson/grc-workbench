@@ -1,12 +1,12 @@
 control:
   id: ACP-001-03
   title: Multifactor Authentication
-  version: "1.1"  # GRC Workbench edition: covers every active account
+  version: "1.1"
   status: approved
 
   source:
     policy: Access Control Policy
-    policy_version: "1.1"
+    policy_version: "1.2"
     section: "ACP-001-03: Multifactor Authentication"
 
   ownership:
@@ -15,8 +15,8 @@ control:
 
   requirement:
     statement: >
-      Multifactor authentication must be enabled for every active account,
-      unless an approved exception applies.
+      Multifactor authentication must be enabled for every active account
+      on every system.
     scope:
       - all_active_accounts
 
