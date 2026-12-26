@@ -92,4 +92,8 @@ Neviar Rawlinson directed this project, and Claude, Anthropic's AI model, wrote 
 
 The idea of one connected, self-hosted record was inspired by [gigachad-grc](https://github.com/grcengineering/gigachad-grc). No code, text or data was copied from it, because its license doesn't allow a competing commercial product to be built on it.
 
-NIST text comes from [NIST's OSCAL content](https://github.com/usnistgov/oscal-content) through `tools/build_frameworks.py`. The files in `workbench/engine` come from Governance as Code under the MIT License. The fonts are under the SIL Open Font License. Copyright 2026 Neviar Rawlinson. No license has been chosen for the rest yet.
+NIST text comes from [NIST's OSCAL content](https://github.com/usnistgov/oscal-content) through `tools/build_frameworks.py`. The files in `workbench/engine` come from Governance as Code.
+
+## License
+
+GRC Workbench is released under the [MIT License](LICENSE). The fonts in `workbench/static/fonts` are under the SIL Open Font License, and their license files sit beside them. NIST's text isn't covered by this license.
