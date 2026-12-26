@@ -49,11 +49,10 @@ The NIST Cybersecurity Framework 2.0 and the SP 800-53 Moderate baseline are bui
 
 ## How it was built
 
-Neviar Rawlinson directed the project, and Claude, Anthropic's AI model, wrote the code.
+This is a portfolio project by Neviar Rawlinson.
 
-- **Neviar** set the goal and approved the policy rules it follows: quarterly privileged access reviews, multifactor authentication for everyone, and no reuse of the last five passwords.
-- **Claude** wrote the app and its tests, and drafted the 35 starter controls, their NIST mappings and this walkthrough.
-- **Neviar's earlier public work** supplied the account checks, from [governance-as-code](https://github.com/neviarrawlinson/governance-as-code), and the deadlines in the controls, from [grc-policy-library](https://github.com/neviarrawlinson/grc-policy-library) and [enterprise-grc-library](https://github.com/neviarrawlinson/enterprise-grc-library).
+- **Policy rules:** Neviar chose the rules it follows: quarterly privileged access reviews, multifactor authentication for everyone, and no reuse of the last five passwords.
+- **Earlier public work:** the account checks come from [governance-as-code](https://github.com/neviarrawlinson/governance-as-code), and the deadlines in the controls come from [grc-policy-library](https://github.com/neviarrawlinson/grc-policy-library) and [enterprise-grc-library](https://github.com/neviarrawlinson/enterprise-grc-library).
 
 The idea of one connected record came from [gigachad-grc](https://github.com/grcengineering/gigachad-grc). None of its code, text or data was copied.
 

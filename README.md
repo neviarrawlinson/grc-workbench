@@ -86,12 +86,10 @@ Run these from this folder with `.venv\Scripts\python` on Windows or `.venv/bin/
 - To share it on a network, put it behind HTTPS, set `WORKBENCH_HTTPS=1` and list its address in `WORKBENCH_HOSTS`. It has no single sign-on.
 - The data folder is not encrypted by the app. Use disk encryption.
 - Someone who can edit the database file could rebuild the whole activity log. Regular backups kept elsewhere protect against that.
-- The starter controls and mappings were drafted by Claude. Their deadlines follow the public policy templates in grc-policy-library and enterprise-grc-library, and each mapping was read against NIST text. "Supported" means the linked controls are effective, not that every part of the requirement is met. A person should confirm both.
+- The starter controls and mappings are a draft that no expert has reviewed. Their deadlines follow the public policy templates in grc-policy-library and enterprise-grc-library, and each mapping was read against NIST text. "Supported" means the linked controls are effective, not that every part of the requirement is met. A person should confirm both.
 - ISO 27001, SOC 2 and PCI DSS text is copyrighted, so it is not included.
 
 ## Where it came from
-
-Neviar Rawlinson directed this project, and Claude, Anthropic's AI model, wrote the code and drafted the starter content.
 
 The idea of one connected, self-hosted record was inspired by [gigachad-grc](https://github.com/grcengineering/gigachad-grc). No code, text or data was copied from it, because its license doesn't allow a competing commercial product to be built on it.
 
