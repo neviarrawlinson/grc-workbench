@@ -17,8 +17,10 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import __version__, auth, core, engine
 from .db import Store, log, set_setting, setting, transaction, verify_log
+from .demo import accounts_csv
 from .engine import CsvImportError
 from .records import KINDS, blank, clean, option_label
+from .sandbox import MAX_DATABASE, MAX_POST, Busy, Sandboxes
 
 HERE = Path(__file__).resolve().parent
 COOKIE = "workbench_session"
@@ -33,11 +35,15 @@ class NeedsSignIn(Exception):
     pass
 
 
-def create_app(folder: Path, demo: bool = False) -> FastAPI:
-    store = Store(folder)
+def create_app(folder: Path, demo: bool = False, public: bool = False) -> FastAPI:
+    """Build the app. A public demo gives each visitor a private copy and takes no uploads."""
+    demo = demo or public
+    sandboxes = Sandboxes(folder) if public else None
+    store = sandboxes.master() if sandboxes else Store(folder)
     store.prepare()
     app = FastAPI(title="GRC Workbench", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.store = store
+    app.state.sandboxes = sandboxes
     extra_hosts = [h.strip() for h in os.environ.get("WORKBENCH_HOSTS", "").split(",") if h.strip()]
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver", *extra_hosts])
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
@@ -46,6 +52,8 @@ def create_app(folder: Path, demo: bool = False) -> FastAPI:
     @app.middleware("http")
     async def guard(request: Request, call_next):
         length = request.headers.get("content-length", "")
+        if public and request.method == "POST" and (not length.isdigit() or int(length) > MAX_POST):
+            return HTMLResponse("That is too much text for the online demo.", status_code=413)
         if request.method == "POST" and (not length.isdigit() or int(length) > MAX_UPLOAD + 100_000):
             return HTMLResponse("That upload is larger than 25 MB.", status_code=413)
         response = await call_next(request)
@@ -61,7 +69,18 @@ def create_app(folder: Path, demo: bool = False) -> FastAPI:
 
     # Shared pieces ---------------------------------------------------------
 
-    def get_db():
+    def current_store(request: Request) -> Store:
+        """The workspace this request works on: in a public demo, the visitor's own copy."""
+        if sandboxes is None:
+            return store
+        own = sandboxes.get(request.cookies.get(COOKIE))
+        if own is None:
+            raise NeedsSignIn
+        if request.method == "POST" and own.path.stat().st_size > MAX_DATABASE:
+            raise HTTPException(413, "Your copy of the demo is full. Sign out and open a new one.")
+        return own
+
+    def get_db(store: Store = Depends(current_store)):
         db = store.connect()
         try:
             yield db
@@ -95,7 +114,7 @@ def create_app(folder: Path, demo: bool = False) -> FastAPI:
             request,
             template,
             {
-                "user": user, "kinds": KINDS, "demo": demo, "version": __version__, "path": request.url.path,
+                "user": user, "kinds": KINDS, "demo": demo, "public": public, "version": __version__, "path": request.url.path,
                 "organization": setting(db, "organization", "Your organization") if db else "",
                 "can_edit": bool(user and user["role"] in EDITORS), "health": core.HEALTH, "support": core.SUPPORT,
                 "label": option_label, "level": core.score_level, "notice": request.query_params.get("notice", ""),
@@ -123,6 +142,8 @@ def create_app(folder: Path, demo: bool = False) -> FastAPI:
         return [i for i in sorted(ids) if db.execute("SELECT 1 FROM controls WHERE id = ?", (i,)).fetchone()]
 
     async def read_upload(form, field: str) -> tuple[bytes | None, str]:
+        if public:
+            return None, ""
         upload = form.get(field)
         if not isinstance(upload, UploadFile) or not upload.filename:
             return None, ""
@@ -138,7 +159,7 @@ def create_app(folder: Path, demo: bool = False) -> FastAPI:
     @app.exception_handler(StarletteHTTPException)
     async def failed(request, error):
         return templates.TemplateResponse(
-            request, "error.html", {"message": error.detail, "code": error.status_code, "demo": demo}, status_code=error.status_code
+            request, "error.html", {"message": error.detail, "code": error.status_code, "demo": demo, "public": public}, status_code=error.status_code
         )
 
     # Sign in ---------------------------------------------------------------
@@ -150,6 +171,27 @@ def create_app(folder: Path, demo: bool = False) -> FastAPI:
 
     def no_users(db) -> bool:
         return not db.execute("SELECT 1 FROM users").fetchone()
+
+    if sandboxes is not None:
+
+        @app.get("/login")
+        def welcome(request: Request):
+            return page(request, "welcome.html")
+
+        @app.post("/login")
+        def open_demo(request: Request):
+            sandboxes.close(request.cookies.get(COOKIE))
+            try:
+                return signed_in(sandboxes.open())
+            except Busy:
+                return page(request, "welcome.html", status=503, problem="The demo is full right now. Try again in a while.")
+
+        @app.post("/logout")
+        def leave_demo(request: Request, form=Depends(posted)):
+            sandboxes.close(request.cookies.get(COOKIE))
+            response = go("/login")
+            response.delete_cookie(COOKIE)
+            return response
 
     @app.get("/login")
     def login_page(request: Request, db=Depends(get_db)):
@@ -301,7 +343,7 @@ def create_app(folder: Path, demo: bool = False) -> FastAPI:
         return page(request, "checks.html", db, user, controls=controls, checks=engine.CHECKS)
 
     @app.post("/checks")
-    async def run_check(request: Request, db=Depends(get_db), user=Depends(editor), form=Depends(posted)):
+    async def run_check(request: Request, store: Store = Depends(current_store), db=Depends(get_db), user=Depends(editor), form=Depends(posted)):
         control = one(db, "controls", _number(form.get("control_id")))
         problems: list[str] = []
         result = None
@@ -310,7 +352,10 @@ def create_app(folder: Path, demo: bool = False) -> FastAPI:
                 raise core.RuleError("That control has no automated check.")
             if control["status"] != "in_place" and form.get("action") != "preview":
                 raise core.RuleError("Mark the control as in place before you test it.")
-            data, name = await read_upload(form, "file")
+            if public:
+                data, name = accounts_csv(core.today(), fixed=form.get("sample") == "fixed"), "identity-export.csv"
+            else:
+                data, name = await read_upload(form, "file")
             if data is None:
                 raise core.RuleError("Choose a CSV file.")
             if form.get("action") == "preview":
@@ -363,6 +408,8 @@ def create_app(folder: Path, demo: bool = False) -> FastAPI:
     def change_settings(request: Request, action: str, db=Depends(get_db), user=Depends(viewer), form=Depends(posted)):
         if action != "password" and user["role"] != "admin":
             raise HTTPException(403, "Only an administrator can do that.")
+        if public and action != "workspace":
+            raise HTTPException(403, "Accounts can't be changed in the online demo.")
         who = user["username"]
         try:
             with transaction(db):
@@ -514,7 +561,7 @@ def create_app(folder: Path, demo: bool = False) -> FastAPI:
         return record_id
 
     @app.post("/{kind}/new")
-    async def record_create(request: Request, kind: str, db=Depends(get_db), user=Depends(editor), form=Depends(posted)):
+    async def record_create(request: Request, kind: str, store: Store = Depends(current_store), db=Depends(get_db), user=Depends(editor), form=Depends(posted)):
         spec_for(kind)
         values, problems = clean(kind, form)
         controls = chosen_controls(db, form)
@@ -582,7 +629,7 @@ def create_app(folder: Path, demo: bool = False) -> FastAPI:
         return go(f"/controls/{control_id}", "Test recorded.")
 
     @app.get("/evidence/{evidence_id}/file")
-    def evidence_file(evidence_id: int, db=Depends(get_db), user=Depends(viewer)):
+    def evidence_file(evidence_id: int, store: Store = Depends(current_store), db=Depends(get_db), user=Depends(viewer)):
         row = one(db, "evidence", evidence_id)
         if not row["stored"] or not (store.files / row["stored"]).is_file():
             raise HTTPException(404, "The file for this evidence is missing.")
@@ -591,7 +638,7 @@ def create_app(folder: Path, demo: bool = False) -> FastAPI:
         return _download((store.files / row["stored"]).read_bytes(), row["filename"], "application/octet-stream")
 
     @app.get("/{kind}/{record_id}")
-    def record_detail(request: Request, kind: str, record_id: int, db=Depends(get_db), user=Depends(viewer)):
+    def record_detail(request: Request, kind: str, record_id: int, store: Store = Depends(current_store), db=Depends(get_db), user=Depends(viewer)):
         spec = spec_for(kind)
         row = one(db, kind, record_id)
         states = core.control_states(db)

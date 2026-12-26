@@ -1,4 +1,4 @@
-"""Command line: python -m workbench [run|demo|verify|export|backup|reset-password|mcp]"""
+"""Command line: python -m workbench [run|demo|public-demo|verify|export|backup|reset-password|mcp]"""
 
 import argparse
 import getpass
@@ -33,6 +33,15 @@ def serve(folder: Path, host: str, port: int, demo: bool, open_browser: bool) ->
     if open_browser:
         threading.Timer(1.2, webbrowser.open, [url]).start()
     uvicorn.run(app, host=host, port=port, log_level="warning")
+
+
+def serve_public(folder: Path, host: str, port: int) -> None:
+    """Serve the demo to strangers. Each visitor gets a private copy that is deleted later."""
+    import uvicorn
+
+    from .app import create_app
+
+    uvicorn.run(create_app(folder, public=True), host=host, port=port, log_level="warning")
 
 
 def verify(store: Store) -> int:
@@ -98,7 +107,7 @@ def reset_password(store: Store, username: str) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(prog="python -m workbench", description="A small, self-hosted GRC workbench.")
-    parser.add_argument("command", nargs="?", default="run", choices=["run", "demo", "verify", "export", "backup", "reset-password", "mcp"])
+    parser.add_argument("command", nargs="?", default="run", choices=["run", "demo", "public-demo", "verify", "export", "backup", "reset-password", "mcp"])
     parser.add_argument("target", nargs="?", help="folder for export, file for backup, username for reset-password")
     parser.add_argument("--data", type=Path, default=None, help="data folder (default: ./data, or ./demo-data for the demo)")
     parser.add_argument("--host", default="127.0.0.1")
@@ -106,6 +115,10 @@ def main() -> int:
     parser.add_argument("--no-browser", action="store_true")
     args = parser.parse_args()
     folder = args.data or Path(os.environ.get("WORKBENCH_DATA", "demo-data" if args.command == "demo" else "data"))
+    if args.command == "public-demo":
+        with tempfile.TemporaryDirectory() as temporary:
+            serve_public(args.data or Path(temporary), args.host, args.port)
+        return 0
     if args.command in ("run", "demo"):
         if args.command == "demo" and args.data is None and folder.name == "demo-data" and folder.exists():
             shutil.rmtree(folder)  # rebuilt each time so its dates stay current

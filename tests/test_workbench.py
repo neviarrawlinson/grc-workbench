@@ -383,3 +383,81 @@ def test_claude_tools_read_only(tmp_path):
         record("NOPE-1")
     json.dumps([s, records("controls"), record("FND-001"), skills()])
     assert store.path.read_bytes() == before
+
+
+# Public demo ---------------------------------------------------------------
+
+
+@pytest.fixture
+def public(tmp_path):
+    return create_app(tmp_path / "public", public=True)
+
+
+def visitor(app):
+    c = TestClient(app)
+    assert "Open the demo" in c.get("/").text
+    assert "Juniper Ridge Clinics" in c.post("/login").text
+    return c
+
+
+def test_public_visitors_never_see_each_other(public):
+    one, two = visitor(public), visitor(public)
+    post(one, "/settings/workspace", organization="Changed by one", appetite="4")
+    assert "Changed by one" in one.get("/").text
+    assert "Changed by one" not in two.get("/").text
+    assert "Changed by one" not in visitor(public).get("/").text
+    master = public.state.sandboxes.master().connect()
+    assert master.execute("SELECT COUNT(*) FROM sessions").fetchone()[0] == 0
+    master.close()
+
+
+def test_public_demo_walks_from_failure_to_closed_finding(public):
+    c = visitor(public)
+    db = public.state.sandboxes.get(c.cookies["workbench_session"]).connect()
+    control = db.execute("SELECT * FROM controls WHERE ref = 'IAM-02'").fetchone()
+    finding = dict(db.execute("SELECT * FROM findings WHERE control_id = ?", (control["id"],)).fetchone())
+    fields = {k: finding[k] for k in ("title", "description", "severity", "owner", "opened_on", "due_on", "control_id", "source")}
+    closing = {**fields, "status": "closed", "closure_note": "Turned on for both accounts."}
+    assert "needs a passing test first" in post(c, f"/findings/{finding['id']}/edit", **closing).text
+    assert "2 failed" in post(c, "/checks", control_id=control["id"], sample="found", action="preview").text
+    assert "can now be closed" in post(c, "/checks", control_id=control["id"], sample="fixed", action="record").text
+    assert "Saved." in post(c, f"/findings/{finding['id']}/edit", **closing).text
+    assert verify_log(db) is None
+    db.close()
+
+
+def test_public_demo_takes_no_files_or_account_changes(public):
+    c = visitor(public)
+    for page in ("/evidence/new", "/checks", "/frameworks"):
+        assert 'type="file"' not in c.get(page).text
+    csv = ("mine.csv", b"ref,title\nX-1,Mine\n")
+    assert "Choose a CSV file" in post(c, "/frameworks", files={"file": csv}, name="Mine").text
+    values = {"title": "Kept", "description": "", "collected_on": date.today().isoformat(), "valid_until": (date.today() + timedelta(30)).isoformat()}
+    post(c, "/evidence/new", files={"file": ("secret.txt", b"private words")}, **values)
+    folder = public.state.sandboxes.get(c.cookies["workbench_session"]).files
+    assert not any(b"private words" in p.read_bytes() for p in folder.iterdir())
+    for action in ("user", "password", "toggle-user", "starter"):
+        assert post(c, f"/settings/{action}").status_code == 403
+    assert post(c, "/settings/workspace", organization="x" * 250_000, appetite="4").status_code == 413
+
+
+def test_public_copies_expire_fill_up_and_close(public, monkeypatch):
+    from workbench import sandbox
+
+    boxes = public.state.sandboxes
+    c = visitor(public)
+    cookie = c.cookies["workbench_session"]
+    folder = boxes.get(cookie).folder
+    monkeypatch.setattr(sandbox, "MAX_VISITORS", 1)
+    assert TestClient(public).post("/login").status_code == 503
+    boxes._seen = {k: v - sandbox.IDLE_SECONDS - 1 for k, v in boxes._seen.items()}
+    assert "Open the demo" in c.get("/").text and not folder.exists()
+    c = visitor(public)
+    folder = boxes.get(c.cookies["workbench_session"]).folder
+    assert "Open the demo" in post(c, "/logout").text and not folder.exists()
+
+
+def test_public_demo_dates_follow_the_calendar(public, monkeypatch):
+    before = public.state.sandboxes.master().folder
+    monkeypatch.setattr(core, "today", lambda: date.today() + timedelta(1))
+    assert public.state.sandboxes.master().folder != before

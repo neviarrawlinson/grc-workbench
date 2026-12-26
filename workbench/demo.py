@@ -23,14 +23,15 @@ PROVEN = {
 STALE = {"DAT-02": 120, "BCP-01": 410, "MON-02": 47}
 
 
-def accounts_csv(on) -> bytes:
+def accounts_csv(on, fixed: bool = False) -> bytes:
+    """The clinic's account list, as first found or after its two problems are fixed."""
     recent, old, expiry = ((on - timedelta(days=25)).isoformat(), (on - timedelta(days=130)).isoformat(), (on + timedelta(days=90)).isoformat())
     rows = [
         ("USR-001", "admin@example.test", "yes", "yes", "no", "no", "yes", recent) + ("",) * 7,
         ("USR-002", "remote.nurse@example.test", "yes", "no", "yes", "yes", "yes", recent) + ("",) * 7,
         ("USR-003", "billing@example.test", "yes", "no", "no", "yes", "yes", recent) + ("",) * 7,
-        ("USR-004", "legacy.admin@example.test", "yes", "yes", "no", "no", "no", old) + ("",) * 7,
-        ("USR-005", "front.desk@example.test", "yes", "no", "no", "no", "no", recent) + ("",) * 7,
+        ("USR-004", "legacy.admin@example.test", "yes", "yes", "no", "no", "yes" if fixed else "no", recent if fixed else old) + ("",) * 7,
+        ("USR-005", "front.desk@example.test", "yes", "no", "no", "no", "yes" if fixed else "no", recent) + ("",) * 7,
         ("SVC-001", "backup.service@example.test", "yes", "yes", "no", "no", "no", recent, "ACP-001-03", "EXC-001", "approved", "yes", "yes", "yes", expiry),
     ]
     out = io.StringIO()

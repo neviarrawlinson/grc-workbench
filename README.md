@@ -72,6 +72,7 @@ Run these from this folder with `.venv\Scripts\python` on Windows or `.venv/bin/
 
 | Command | What it does |
 | --- | --- |
+| `-m workbench public-demo` | Serves the demo to strangers: each visitor gets a private copy that is deleted later, and uploads and account changes are off |
 | `-m workbench verify` | Checks the activity log and every evidence file |
 | `-m workbench backup my-backup.zip` | Saves the database and evidence files |
 | `-m workbench export my-folder` | Writes records as YAML, ready to keep in Git |
