@@ -8,6 +8,8 @@ A small, self-hosted place to run a governance, risk and compliance program. It 
 
 See the [walkthrough](docs/walkthrough.md) for one control going from a failed test to a closed finding.
 
+**Only need to review who has access to a system?** Use the free [access review tool](https://grcexplained.com/tools/access-review) on GRC Explained. It runs in your browser, with nothing to install and no account to create.
+
 ## Start it
 
 You need Python 3.12 or later.
