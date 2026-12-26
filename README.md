@@ -91,8 +91,6 @@ Run these from this folder with `.venv\Scripts\python` on Windows or `.venv/bin/
 
 ## Where it came from
 
-The idea of one connected, self-hosted record was inspired by [gigachad-grc](https://github.com/grcengineering/gigachad-grc). No code, text or data was copied from it, because its license doesn't allow a competing commercial product to be built on it.
-
 NIST text comes from [NIST's OSCAL content](https://github.com/usnistgov/oscal-content) through `tools/build_frameworks.py`. The files in `workbench/engine` come from Governance as Code.
 
 ## License

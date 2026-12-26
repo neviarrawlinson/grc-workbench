@@ -54,8 +54,6 @@ This is a portfolio project by Neviar Rawlinson.
 - **Policy rules:** Neviar chose the rules it follows: quarterly privileged access reviews, multifactor authentication for everyone, and no reuse of the last five passwords.
 - **Earlier public work:** the account checks come from [governance-as-code](https://github.com/neviarrawlinson/governance-as-code), and the deadlines in the controls come from [grc-policy-library](https://github.com/neviarrawlinson/grc-policy-library) and [enterprise-grc-library](https://github.com/neviarrawlinson/enterprise-grc-library).
 
-The idea of one connected record came from [gigachad-grc](https://github.com/grcengineering/gigachad-grc). None of its code, text or data was copied.
-
 The app uses Python, FastAPI and SQLite. Its 47 automated tests run on Windows and Linux after every change.
 
 ## What it doesn't do
