@@ -54,10 +54,18 @@ class Sandboxes:
             del self._seen[name]
             shutil.rmtree(self._store(name).folder, ignore_errors=True)
 
+    def _clear_leftovers(self) -> None:
+        """Delete closed copies again: Windows can't delete a file while a request still has it open."""
+        visitors = self.folder / "visitors"
+        for folder in visitors.iterdir() if visitors.exists() else ():
+            if folder.name not in self._seen:
+                shutil.rmtree(folder, ignore_errors=True)
+
     def open(self) -> str:
         """Make a copy for a new visitor and return the token that opens it."""
         with self._lock:
             self._sweep()
+            self._clear_leftovers()
             if len(self._seen) >= MAX_VISITORS:
                 raise Busy
             master = self._fresh_master()

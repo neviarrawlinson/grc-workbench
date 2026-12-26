@@ -4,6 +4,8 @@ A small, self-hosted place to run a governance, risk and compliance program. It 
 
 ![Overview of the demo workspace](docs/overview.png)
 
+**[Try the online demo](https://grc-workbench.onrender.com)**. It uses made-up data, and each visitor gets a private copy. If nobody has used it for a while, it can take about a minute to wake up.
+
 See the [walkthrough](docs/walkthrough.md) for one control going from a failed test to a closed finding.
 
 ## Start it

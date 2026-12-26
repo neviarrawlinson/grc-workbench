@@ -2,6 +2,8 @@
 
 GRC Workbench is a small web app for running a governance, risk and compliance program. It counts a control as effective only when a recent test and valid evidence prove it.
 
+You can follow along in the [online demo](https://grc-workbench.onrender.com). It can take about a minute to wake up.
+
 Everything shown here is sample data. Juniper Ridge Clinics, its people and its accounts are made up.
 
 ## One control, from failure to fix
@@ -55,7 +57,7 @@ Neviar Rawlinson directed the project, and Claude, Anthropic's AI model, wrote t
 
 The idea of one connected record came from [gigachad-grc](https://github.com/grcengineering/gigachad-grc). None of its code, text or data was copied.
 
-The app uses Python, FastAPI and SQLite. Its 42 automated tests run on Windows and Linux after every change.
+The app uses Python, FastAPI and SQLite. Its 47 automated tests run on Windows and Linux after every change.
 
 ## What it doesn't do
 

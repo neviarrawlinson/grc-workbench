@@ -454,7 +454,10 @@ def test_public_copies_expire_fill_up_and_close(public, monkeypatch):
     assert "Open the demo" in c.get("/").text and not folder.exists()
     c = visitor(public)
     folder = boxes.get(c.cookies["workbench_session"]).folder
-    assert "Open the demo" in post(c, "/logout").text and not folder.exists()
+    cookie = c.cookies["workbench_session"]
+    assert "Open the demo" in post(c, "/logout").text and boxes.get(cookie) is None
+    visitor(public)
+    assert not folder.exists()
 
 
 def test_public_demo_dates_follow_the_calendar(public, monkeypatch):
